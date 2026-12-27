@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and RBAC role assignment inside BOUSLA.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["super_admin", "professor", "quality_lead", "dept_head", "institution", "member"] },
+        "department": { "type": "string", "enum": ["all", "reputation", "media", "content", "academic", "careers"] },
+        "title": { "type": "string", "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "department", "active", "createdAt", "updatedAt"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "One of the five content departments managed by the project team.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "subtitle": { "type": "string", "maxLength": 260 },
+        "leadName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "leadRole": { "type": "string", "maxLength": 120 },
+        "supervisorName": { "type": "string", "maxLength": 120 },
+        "domain": { "type": "string", "enum": ["professional", "academic", "careers"] },
+        "deliverablesSummary": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "name", "leadName", "supervisorName", "domain", "updatedAt", "updatedBy"]
+    },
+    "PortalItem": {
+      "title": "PortalItem",
+      "description": "Editable knowledge content across the five departments with human review workflow.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "department": { "type": "string", "enum": ["reputation", "media", "content", "academic", "careers"] },
+        "domain": { "type": "string", "enum": ["professional", "academic", "careers"] },
+        "itemType": { "type": "string", "enum": ["field", "crisis_topic", "crisis_scenario", "monitoring_report", "course", "glossary", "skill", "job", "interview_q", "learning_path", "case_study"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "body": { "type": "string", "maxLength": 15000 },
+        "references": { "type": "string", "maxLength": 2000 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "approved", "changes_requested"] },
+        "reviewNote": { "type": "string", "maxLength": 1500 },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "department", "domain", "itemType", "title", "body", "authorName", "status", "createdAt", "updatedAt"]
+    },
+    "TemplateSubmission": {
+      "title": "TemplateSubmission",
+      "description": "Saved work from the 10 AI-assisted PR templates with mandatory human review.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "templateNumber": { "type": "integer" },
+        "templateTitle": { "type": "string", "maxLength": 160 },
+        "campaignName": { "type": "string", "maxLength": 180 },
+        "inputsSummary": { "type": "string", "maxLength": 4000 },
+        "aiDraft": { "type": "string", "maxLength": 12000 },
+        "finalContent": { "type": "string", "maxLength": 12000 },
+        "aiGenerated": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "approved", "changes_requested"] },
+        "reviewNote": { "type": "string", "maxLength": 1500 },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "authorName", "templateNumber", "templateTitle", "campaignName", "finalContent", "aiGenerated", "status", "createdAt", "updatedAt"]
+    },
+    "PressRelease": {
+      "title": "PressRelease",
+      "description": "Operational press release lifecycle record.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 220 },
+        "sector": { "type": "string", "maxLength": 120 },
+        "content": { "type": "string", "maxLength": 15000 },
+        "spokesperson": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "approved", "distributed"] },
+        "reachCount": { "type": "integer" },
+        "openRate": { "type": "number" },
+        "aiGenerated": { "type": "boolean" },
+        "reviewNote": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "authorName", "title", "content", "status", "aiGenerated", "createdAt", "updatedAt"]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Scheduled social media post draft and status.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "platform": { "type": "string", "enum": ["X", "LinkedIn", "Instagram", "Facebook"] },
+        "content": { "type": "string", "minLength": 2, "maxLength": 4000 },
+        "scheduledDate": { "type": "string", "maxLength": 40 },
+        "campaign": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "scheduled", "published"] },
+        "engagements": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "platform", "content", "scheduledDate", "status", "createdAt", "updatedAt"]
+    },
+    "RadarMention": {
+      "title": "RadarMention",
+      "description": "Media monitoring entry analyzed by Gemini sentiment classifier.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "sourceName": { "type": "string", "maxLength": 140 },
+        "channel": { "type": "string", "enum": ["صحافة", "تواصل اجتماعي", "تلفزيون وإذاعة", "إخباري إلكتروني"] },
+        "text": { "type": "string", "minLength": 2, "maxLength": 4000 },
+        "sentiment": { "type": "string", "enum": ["positive", "neutral", "negative"] },
+        "riskLevel": { "type": "string", "enum": ["low", "medium", "high"] },
+        "dialectNote": { "type": "string", "maxLength": 300 },
+        "aiSummary": { "type": "string", "maxLength": 1000 },
+        "recommendedAction": { "type": "string", "maxLength": 1000 },
+        "reach": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "sourceName", "channel", "text", "sentiment", "riskLevel", "createdAt", "updatedAt"]
+    },
+    "Journalist": {
+      "title": "Journalist",
+      "description": "Media relations contact directory entry.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "outlet": { "type": "string", "maxLength": 140 },
+        "beat": { "type": "string", "maxLength": 120 },
+        "tier": { "type": "string", "enum": ["A", "B", "C"] },
+        "contactChannel": { "type": "string", "maxLength": 180 },
+        "relationshipScore": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "name", "outlet", "beat", "tier", "relationshipScore", "createdAt", "updatedAt"]
+    },
+    "CrisisCase": {
+      "title": "CrisisCase",
+      "description": "Active or archived crisis room record with checklist and AI advisor plan.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 120 },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "status": { "type": "string", "enum": ["monitoring", "active", "contained", "resolved"] },
+        "spokesperson": { "type": "string", "maxLength": 120 },
+        "situationSummary": { "type": "string", "maxLength": 4000 },
+        "aiAdvisory": { "type": "string", "maxLength": 10000 },
+        "decisionsLog": { "type": "string", "maxLength": 5000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "title", "category", "severity", "status", "situationSummary", "createdAt", "updatedAt"]
+    },
+    "EventRecord": {
+      "title": "EventRecord",
+      "description": "PR event or press conference lifecycle record.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "eventType": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 180 },
+        "phase": { "type": "string", "enum": ["pre", "live", "post"] },
+        "expectedAttendees": { "type": "integer" },
+        "actualAttendees": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "title", "eventType", "date", "location", "phase", "expectedAttendees", "createdAt", "updatedAt"]
+    },
+    "Ticket": {
+      "title": "Ticket",
+      "description": "Media inquiry or stakeholder support ticket.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "requesterName": { "type": "string", "maxLength": 120 },
+        "organization": { "type": "string", "maxLength": 140 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 3000 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "aiSuggestedReply": { "type": "string", "maxLength": 4000 },
+        "finalReply": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "requesterName", "subject", "message", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "ResumeRecord": {
+      "title": "ResumeRecord",
+      "description": "User's private CV built in the career module.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "headline": { "type": "string", "maxLength": 140 },
+        "location": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "education": { "type": "string", "maxLength": 1000 },
+        "experience": { "type": "string", "maxLength": 2500 },
+        "skills": { "type": "string", "maxLength": 1000 },
+        "courses": { "type": "string", "maxLength": 1500 },
+        "languages": { "type": "string", "maxLength": 400 },
+        "aiFeedback": { "type": "string", "maxLength": 5000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fullName", "headline", "education", "skills", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Student self-assessment quiz attempt.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 180 },
+        "score": { "type": "integer" },
+        "total": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "courseTitle", "score", "total", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable activity record of approvals, role updates, and operational edits.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 160 },
+        "targetType": { "type": "string", "maxLength": 80 },
+        "targetTitle": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorName", "actorRole", "action", "targetType", "targetTitle", "createdAt"]
+    },
+    "SystemMeta": {
+      "title": "SystemMeta",
+      "description": "One-time initialization sentinel.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Authenticated user profiles and RBAC roles."
+    },
+    "/departments/{deptId}": {
+      "schema": { "$ref": "Department" },
+      "description": "Five core project departments."
+    },
+    "/portalItems/{itemId}": {
+      "schema": { "$ref": "PortalItem" },
+      "description": "Portal knowledge base items across all 3 domains."
+    },
+    "/templateSubmissions/{subId}": {
+      "schema": { "$ref": "TemplateSubmission" },
+      "description": "Submissions for the 10 AI-assisted templates."
+    },
+    "/pressReleases/{docId}": {
+      "schema": { "$ref": "PressRelease" },
+      "description": "Press release workflow records."
+    },
+    "/socialPosts/{docId}": {
+      "schema": { "$ref": "SocialPost" },
+      "description": "Social media scheduler records."
+    },
+    "/radarMentions/{docId}": {
+      "schema": { "$ref": "RadarMention" },
+      "description": "Media radar mentions and Gemini sentiment."
+    },
+    "/journalists/{docId}": {
+      "schema": { "$ref": "Journalist" },
+      "description": "Journalists and influencers directory."
+    },
+    "/crises/{docId}": {
+      "schema": { "$ref": "CrisisCase" },
+      "description": "Crisis cases and advisory logs."
+    },
+    "/events/{docId}": {
+      "schema": { "$ref": "EventRecord" },
+      "description": "Events and press conferences."
+    },
+    "/tickets/{docId}": {
+      "schema": { "$ref": "Ticket" },
+      "description": "Media inquiries and service tickets."
+    },
+    "/resumes/{docId}": {
+      "schema": { "$ref": "ResumeRecord" },
+      "description": "Private user resumes."
+    },
+    "/quizAttempts/{docId}": {
+      "schema": { "$ref": "QuizAttempt" },
+      "description": "Private student quiz attempts."
+    },
+    "/auditLogs/{docId}": {
+      "schema": { "$ref": "AuditLog" },
+      "description": "Activity audit trail."
+    },
+    "/systemMeta/{docId}": {
+      "schema": { "$ref": "SystemMeta" },
+      "description": "System initialization metadata."
+    }
+  }
+}

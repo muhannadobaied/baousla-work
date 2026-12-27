@@ -1,0 +1,136 @@
+import { EventItem, EventGuest, EventSpeaker, EventAttendee, EventReport } from '@/types/events';
+
+export const mockGuests: EventGuest[] = [
+  { id: 'gst-1', name: 'أحمد بن علي الزهراني', organization: 'صحيفة الرياض', type: 'صحافة', status: 'قُبلت' },
+  { id: 'gst-2', name: 'د. منيرة عبد الرحمن', organization: 'جامعة الملك سعود', type: 'متحدث', status: 'قُبلت' },
+  { id: 'gst-3', name: 'سعود الفهد', organization: 'قناة الإخبارية', type: 'صحافة', status: 'حضرت' },
+  { id: 'gst-4', name: 'م. خالد الدوسري', organization: 'مؤسسة رؤية المستقبل', type: 'ضيف شرف', status: 'قُبلت' },
+  { id: 'gst-5', name: 'هدى السليمان', organization: 'صحيفة عكاظ', type: 'صحافة', status: 'أُرسلت' },
+  { id: 'gst-6', name: 'طارق الناصر', organization: 'منصة أرقام المالية', type: 'صحافة', status: 'اعتذرت' },
+  { id: 'gst-7', name: 'ليلى القحطاني', organization: 'قناة الشرق مع بلومبرغ', type: 'صحافة', status: 'أُرسلت' },
+  { id: 'gst-8', name: 'فهد المطيري', organization: 'مؤسسة الصحافة الرقمية', type: 'ضيف شرف', status: 'قُبلت' },
+];
+
+export const mockSpeakers: EventSpeaker[] = [
+  { id: 'spk-1', name: 'د. خالد الدوسري', role: 'خبير الاتصال الاستراتيجي', topic: 'الذكاء الاصطناعي وصناعة الصورة الذهنية للمؤسسات' },
+  { id: 'spk-2', name: 'أ. سارة العتيبي', role: 'مدير قطاع الإعلام الرقمي', topic: 'تحويل الأزمات إلى فرص اتصالية ناجحة' },
+  { id: 'spk-3', name: 'د. منيرة عبد الرحمن', role: 'أستاذة الإعلام والاتصال', topic: 'أخلاقيات الصحافة الرقمية في عصر السرعة' },
+];
+
+export const mockAttendees: EventAttendee[] = [
+  { id: 'att-1', name: 'سعود الفهد', code: 'AR-101', checkInTime: '09:45 صباحاً' },
+  { id: 'att-2', name: 'أحمد بن علي الزهراني', code: 'AR-102', checkInTime: '09:52 صباحاً' },
+  { id: 'att-3', name: 'د. منيرة عبد الرحمن', code: 'AR-103', checkInTime: '10:05 صباحاً' },
+];
+
+export const mockEventReport: EventReport = {
+  summary: 'حقق المؤتمر صحفي نجاحاً استثنائياً في تحقيق الأهداف الاتصالية وتوسيع نطاق التغطية الصحفية، حيث تمت التغطية بواسطة أكثر من 24 وسيلة إعلامية مرئية ومقروءة، مع تفاعل عالي على الشبكات الاجتماعية.',
+  reach: '1.8M',
+  sentiment: '82%',
+  highlightPoints: [
+    'تغطية إعلامية مكثفة من 24 قناة وصحيفة كبرى.',
+    'تفاعل مرتفع عبر وسم الفعالية بزيادة 140% عن الدورة السابقة.',
+    'حضور قيادات إعلامية بارزة ورؤساء تحرير الصحف الرئيسية.',
+    'تقديم 3 أوراق عمل نوعية حظيت باهتمام واسع.',
+  ],
+  improvementSuggestions: [
+    'تزويد الصحفيين بالملف الصحفي الرقمي قبل بدء المؤتمر بـ 24 ساعة.',
+    'توسيع منطقة المقابلات الصحفية المباشرة (Press Zone) لتجنب الازدحام.',
+    'توفير ترجمة فورية متزامنة في البث المباشر الرقمي.',
+  ],
+};
+
+export const mockEvents: EventItem[] = [
+  {
+    id: 'evt-301',
+    title: 'مؤتمر إطلاق الاستراتيجية الإعلامية 2026',
+    type: 'حفل إطلاق',
+    date: '2026-08-15',
+    time: '10:00 صباحاً - 02:00 ظهراً',
+    location: 'فندق الريتز كارلتون - الرياض',
+    isVirtual: false,
+    status: 'دعوات',
+    attendeesCount: 185,
+    capacity: 250,
+    journalistsInvited: 60,
+    description: 'تجمع استراتيجي يضم نخبة من الإعلاميين وقادة الاتصال المؤسسي لاستعراض خطط التحول الرقمي وإعادة التموضع الإعلامي.',
+    agenda: [
+      { time: '10:00 - 10:30 AM', topic: 'تسجيل الحضور واستقبال الضيوف', speaker: 'فريق العلاقات العامة' },
+      { time: '10:30 - 11:15 AM', topic: 'الكلمة الافتتاحية ودشين الاستراتيجية', speaker: 'د. خالد الدوسري' },
+      { time: '11:15 - 12:30 PM', topic: 'جلسة حوارية: الذكاء الاصطناعي وصناعة الصورة الذهنية', speaker: 'نخبة من المتحدثين' },
+      { time: '12:30 - 02:00 PM', topic: 'مأدبة غداء وشبكة تواصل مباشرة', speaker: 'الجميع' },
+    ],
+    speakers: mockSpeakers,
+    guests: mockGuests,
+    attendees: mockAttendees,
+    report: mockEventReport,
+  },
+  {
+    id: 'evt-302',
+    title: 'الملتقى الصحفي السنوي للاتصال المؤسسي',
+    type: 'مؤتمر صحفي',
+    date: '2026-08-20',
+    time: '09:00 صباحاً - 01:00 ظهراً',
+    location: 'مركز الفعاليات الرئيسي - جدة',
+    isVirtual: false,
+    status: 'تخطيط',
+    attendeesCount: 110,
+    capacity: 200,
+    journalistsInvited: 45,
+    description: 'ملتقى سنوي لبناء شراكات مستدامة مع قادة الإعلام ورؤساء التحرير وتبادل الرؤى حول أفضل ممارسات العلاقات العامة.',
+    agenda: [
+      { time: '09:00 - 09:30 AM', topic: 'استقبال الصحفيين وتوزيع حقيبة المؤتمر', speaker: 'فريق التنسيق' },
+      { time: '09:30 - 11:00 AM', topic: 'عروض البيانات والتقارير الصحفية', speaker: 'أ. سارة العتيبي' },
+      { time: '11:00 - 01:00 PM', topic: 'حوار مفتوح مع الصحفيين', speaker: 'القيادات التنفيذية' },
+    ],
+    speakers: mockSpeakers,
+    guests: mockGuests,
+    attendees: mockAttendees,
+    report: mockEventReport,
+  },
+  {
+    id: 'evt-303',
+    title: 'ورشة عمل افتراضية: إدارة العلاقات العامة بالذكاء الاصطناعي',
+    type: 'ندوة افتراضية',
+    date: '2026-08-25',
+    time: '04:00 مساءً - 06:00 مساءً',
+    location: 'منصة Zoom التفاعلية',
+    isVirtual: true,
+    status: 'مفتوحة',
+    attendeesCount: 340,
+    capacity: 500,
+    journalistsInvited: 120,
+    description: 'ورشة تدريبية تطبيقيّة موجهة لممارسي العلاقات العامة والاتصال المؤسسي للتعرف على أدوات التحليل والتنبؤ بالأزمات.',
+    agenda: [
+      { time: '04:00 - 04:45 PM', topic: 'أدوات الذكاء الاصطناعي في قياس الانطباع', speaker: 'د. منيرة عبد الرحمن' },
+      { time: '04:45 - 05:30 PM', topic: 'صياغة البيانات الصحفية الذكية', speaker: 'م. طارق الزهراني' },
+      { time: '05:30 - 06:00 PM', topic: 'جلسة أسئلة وأجوبة', speaker: 'الجميع' },
+    ],
+    speakers: mockSpeakers,
+    guests: mockGuests,
+    attendees: mockAttendees,
+    report: mockEventReport,
+  },
+  {
+    id: 'evt-304',
+    title: 'لقاء الإعلاميين والقادة الصحفيين',
+    type: 'لقاء إعلامي',
+    date: '2026-07-28',
+    time: '07:00 مساءً - 10:00 مساءً',
+    location: 'قاعة الخزامى - الرياض',
+    isVirtual: false,
+    status: 'منتهية',
+    attendeesCount: 95,
+    capacity: 100,
+    journalistsInvited: 40,
+    description: 'لقاء خاص لتكريم شركاء النجاح في التغطيات الإعلامية للربع الماضي واستعراض نتائج الحملات الاتصالية.',
+    agenda: [
+      { time: '07:00 - 08:00 PM', topic: 'استقبال وحفل عشاء تكريمي', speaker: 'الإدارة' },
+      { time: '08:00 - 09:30 PM', topic: 'عرض قصة نجاح الحملة الموسمية', speaker: 'فريق الاتصال' },
+    ],
+    speakers: mockSpeakers,
+    guests: mockGuests,
+    attendees: mockAttendees,
+    report: mockEventReport,
+  },
+];

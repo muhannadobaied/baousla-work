@@ -1,0 +1,8 @@
+{
+  "name": "Remix بوصلة - منصة العلاقات العامة الذكية",
+  "description": "منصة إدارة العلاقات العامة والإعلام والتحليلات الأذكى باللغة العربية",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

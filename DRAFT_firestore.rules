@@ -1,0 +1,591 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net — deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'muhannadobaied@gmail.com';
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasRole(allowedRoles) {
+      return isSignedIn()
+        && exists(userDocPath(request.auth.uid))
+        && get(userDocPath(request.auth.uid)).data.role in allowedRoles
+        && get(userDocPath(request.auth.uid)).data.active == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || hasRole(['super_admin']);
+    }
+
+    function isApprover() {
+      return isBootstrappedAdmin() || hasRole(['super_admin', 'professor', 'quality_lead']);
+    }
+
+    function isTeamMember() {
+      return isBootstrappedAdmin() || hasRole(['super_admin', 'professor', 'quality_lead', 'dept_head', 'institution']);
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && ownerId == request.auth.uid;
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptMediaUrl(data, key) {
+      return !(key in data)
+        || (data[key] is string && (
+          data[key].size() == 0
+          || (data[key].size() <= 1500 && data[key].matches('^https?://.*'))
+          || (data[key].size() <= 460000 && data[key].matches('^data:image/(png|jpeg|webp);base64,.*'))
+        ));
+    }
+
+    function isValidOptMediaType(data, key) {
+      return !(key in data) || data[key] in ['image', 'video'];
+    }
+
+    function isValidRole(role) {
+      return role in ['super_admin', 'professor', 'quality_lead', 'dept_head', 'institution', 'member'];
+    }
+
+    function isValidDept(dept) {
+      return dept in ['all', 'reputation', 'media', 'content', 'academic', 'careers'];
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidUser(data, docId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'department', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'department', 'title', 'active', 'createdAt', 'updatedAt'])
+        && data.uid == docId
+        && isValidId(data.uid)
+        && isValidStr(data.displayName, 1, 120)
+        && isValidStr(data.email, 3, 200)
+        && isValidOptStr(data, 'photoURL', 500)
+        && isValidRole(data.role)
+        && isValidDept(data.department)
+        && isValidOptStr(data, 'title', 120)
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDepartment(data, docId) {
+      return data.keys().hasAll(['id', 'name', 'leadName', 'supervisorName', 'domain', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['id', 'code', 'name', 'subtitle', 'leadName', 'leadRole', 'supervisorName', 'domain', 'deliverablesSummary', 'updatedAt', 'updatedBy'])
+        && data.id == docId
+        && isValidId(data.id)
+        && isValidOptStr(data, 'code', 40)
+        && isValidStr(data.name, 2, 140)
+        && isValidOptStr(data, 'subtitle', 260)
+        && isValidStr(data.leadName, 2, 120)
+        && isValidOptStr(data, 'leadRole', 120)
+        && isValidStr(data.supervisorName, 2, 120)
+        && data.domain in ['professional', 'academic', 'careers']
+        && isValidOptStr(data, 'deliverablesSummary', 500)
+        && data.updatedAt is timestamp
+        && isValidStr(data.updatedBy, 1, 128);
+    }
+
+    function isValidPortalItem(data) {
+      return data.keys().hasAll(['ownerId', 'department', 'domain', 'itemType', 'title', 'body', 'authorName', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'department', 'domain', 'itemType', 'title', 'summary', 'body', 'references', 'authorName', 'status', 'reviewNote', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && isValidOptStr(data, 'id', 128)
+        && isValidId(data.ownerId)
+        && data.department in ['reputation', 'media', 'content', 'academic', 'careers']
+        && data.domain in ['professional', 'academic', 'careers']
+        && data.itemType in ['field', 'crisis_topic', 'crisis_scenario', 'monitoring_report', 'course', 'glossary', 'skill', 'job', 'interview_q', 'learning_path', 'case_study']
+        && isValidStr(data.title, 2, 200)
+        && isValidOptStr(data, 'summary', 600)
+        && isValidStr(data.body, 2, 15000)
+        && isValidOptStr(data, 'references', 2000)
+        && isValidStr(data.authorName, 1, 120)
+        && data.status in ['draft', 'pending_review', 'approved', 'changes_requested']
+        && isValidOptStr(data, 'reviewNote', 1500)
+        && isValidOptStr(data, 'reviewedBy', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTemplateSubmission(data) {
+      return data.keys().hasAll(['ownerId', 'authorName', 'templateNumber', 'templateTitle', 'campaignName', 'finalContent', 'aiGenerated', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'authorName', 'templateNumber', 'templateTitle', 'campaignName', 'inputsSummary', 'aiDraft', 'finalContent', 'aiGenerated', 'status', 'reviewNote', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isValidStr(data.authorName, 1, 120)
+        && data.templateNumber is int && data.templateNumber >= 1 && data.templateNumber <= 10
+        && isValidStr(data.templateTitle, 2, 160)
+        && isValidStr(data.campaignName, 1, 180)
+        && isValidOptStr(data, 'inputsSummary', 4000)
+        && isValidOptStr(data, 'aiDraft', 12000)
+        && isValidStr(data.finalContent, 1, 12000)
+        && data.aiGenerated is bool
+        && data.status in ['draft', 'pending_review', 'approved', 'changes_requested']
+        && isValidOptStr(data, 'reviewNote', 1500)
+        && isValidOptStr(data, 'reviewedBy', 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPressRelease(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'authorName', 'title', 'content', 'status', 'aiGenerated', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'authorName', 'title', 'sector', 'content', 'spokesperson', 'status', 'reachCount', 'openRate', 'aiGenerated', 'reviewNote', 'mediaUrl', 'mediaType', 'mediaCaption', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'bousla-main'
+        && isValidId(data.ownerId)
+        && isValidStr(data.authorName, 1, 120)
+        && isValidStr(data.title, 2, 220)
+        && isValidOptStr(data, 'sector', 120)
+        && isValidStr(data.content, 2, 15000)
+        && isValidOptStr(data, 'spokesperson', 140)
+        && data.status in ['draft', 'pending_review', 'approved', 'distributed']
+        && (!('reachCount' in data) || (data.reachCount is int && data.reachCount >= 0))
+        && (!('openRate' in data) || (data.openRate is number && data.openRate >= 0 && data.openRate <= 100))
+        && data.aiGenerated is bool
+        && isValidOptStr(data, 'reviewNote', 1200)
+        && isValidOptMediaUrl(data, 'mediaUrl')
+        && isValidOptMediaType(data, 'mediaType')
+        && isValidOptStr(data, 'mediaCaption', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSocialPost(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'platform', 'content', 'scheduledDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'platform', 'content', 'scheduledDate', 'campaign', 'status', 'engagements', 'mediaUrl', 'mediaType', 'mediaCaption', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'bousla-main'
+        && isValidId(data.ownerId)
+        && data.platform in ['X', 'LinkedIn', 'Instagram', 'Facebook']
+        && isValidStr(data.content, 2, 4000)
+        && isValidStr(data.scheduledDate, 4, 40)
+        && isValidOptStr(data, 'campaign', 140)
+        && data.status in ['draft', 'pending_review', 'scheduled', 'published']
+        && (!('engagements' in data) || (data.engagements is int && data.engagements >= 0))
+        && isValidOptMediaUrl(data, 'mediaUrl')
+        && isValidOptMediaType(data, 'mediaType')
+        && isValidOptStr(data, 'mediaCaption', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRadarMention(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'sourceName', 'channel', 'text', 'sentiment', 'riskLevel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'sourceName', 'channel', 'text', 'sentiment', 'riskLevel', 'dialectNote', 'aiSummary', 'recommendedAction', 'reach', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'bousla-main'
+        && isValidId(data.ownerId)
+        && isValidStr(data.sourceName, 1, 140)
+        && data.channel in ['صحافة', 'تواصل اجتماعي', 'تلفزيون وإذاعة', 'إخباري إلكتروني']
+        && isValidStr(data.text, 2, 4000)
+        && data.sentiment in ['positive', 'neutral', 'negative']
+        && data.riskLevel in ['low', 'medium', 'high']
+        && isValidOptStr(data, 'dialectNote', 300)
+        && isValidOptStr(data, 'aiSummary', 1000)
+        && isValidOptStr(data, 'recommendedAction', 1000)
+        && (!('reach' in data) || (data.reach is int && data.reach >= 0))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalist(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'name', 'outlet', 'beat', 'tier', 'relationshipScore', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'name', 'outlet', 'beat', 'tier', 'contactChannel', 'relationshipScore', 'notes', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'bousla-main'
+        && isValidId(data.ownerId)
+        && isValidStr(data.name, 2, 120)
+        && isValidStr(data.outlet, 1, 140)
+        && isValidStr(data.beat, 1, 120)
+        && data.tier in ['A', 'B', 'C']
+        && isValidOptStr(data, 'contactChannel', 180)
+        && data.relationshipScore is int && data.relationshipScore >= 0 && data.relationshipScore <= 100
+        && isValidOptStr(data, 'notes', 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCrisis(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'title', 'category', 'severity', 'status', 'situationSummary', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'title', 'category', 'severity', 'status', 'spokesperson', 'situationSummary', 'aiAdvisory', 'decisionsLog', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'bousla-main'
+        && isValidId(data.ownerId)
+        && isValidStr(data.title, 2, 200)
+        && isValidStr(data.category, 1, 120)
+        && data.severity in ['low', 'medium', 'high', 'critical']
+        && data.status in ['monitoring', 'active', 'contained', 'resolved']
+        && isValidOptStr(data, 'spokesperson', 120)
+        && isValidStr(data.situationSummary, 2, 4000)
+        && isValidOptStr(data, 'aiAdvisory', 10000)
+        && isValidOptStr(data, 'decisionsLog', 5000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'title', 'eventType', 'date', 'location', 'phase', 'expectedAttendees', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'title', 'eventType', 'date', 'location', 'phase', 'expectedAttendees', 'actualAttendees', 'notes', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'bousla-main'
+        && isValidId(data.ownerId)
+        && isValidStr(data.title, 2, 200)
+        && isValidStr(data.eventType, 1, 100)
+        && isValidStr(data.date, 4, 40)
+        && isValidStr(data.location, 1, 180)
+        && data.phase in ['pre', 'live', 'post']
+        && data.expectedAttendees is int && data.expectedAttendees >= 0 && data.expectedAttendees <= 100000
+        && (!('actualAttendees' in data) || (data.actualAttendees is int && data.actualAttendees >= 0 && data.actualAttendees <= 100000))
+        && isValidOptStr(data, 'notes', 3000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'requesterName', 'subject', 'message', 'priority', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'requesterName', 'organization', 'subject', 'message', 'priority', 'status', 'aiSuggestedReply', 'finalReply', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'bousla-main'
+        && isValidId(data.ownerId)
+        && isValidStr(data.requesterName, 1, 120)
+        && isValidOptStr(data, 'organization', 140)
+        && isValidStr(data.subject, 2, 200)
+        && isValidStr(data.message, 2, 3000)
+        && data.priority in ['low', 'medium', 'high']
+        && data.status in ['open', 'in_progress', 'resolved']
+        && isValidOptStr(data, 'aiSuggestedReply', 4000)
+        && isValidOptStr(data, 'finalReply', 4000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResume(data) {
+      return data.keys().hasAll(['ownerId', 'fullName', 'headline', 'education', 'skills', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'fullName', 'headline', 'location', 'phone', 'education', 'experience', 'skills', 'courses', 'languages', 'aiFeedback', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isValidStr(data.fullName, 2, 120)
+        && isValidStr(data.headline, 1, 140)
+        && isValidOptStr(data, 'location', 120)
+        && isValidOptStr(data, 'phone', 40)
+        && isValidStr(data.education, 1, 1000)
+        && isValidOptStr(data, 'experience', 2500)
+        && isValidStr(data.skills, 1, 1000)
+        && isValidOptStr(data, 'courses', 1500)
+        && isValidOptStr(data, 'languages', 400)
+        && isValidOptStr(data, 'aiFeedback', 5000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.keys().hasAll(['ownerId', 'courseTitle', 'score', 'total', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'courseTitle', 'score', 'total', 'createdAt'])
+        && isValidId(data.ownerId)
+        && isValidStr(data.courseTitle, 1, 180)
+        && data.score is int && data.score >= 0
+        && data.total is int && data.total >= 1 && data.score <= data.total
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorId', 'actorName', 'actorRole', 'action', 'targetType', 'targetTitle', 'createdAt'])
+        && data.keys().hasOnly(['actorId', 'actorName', 'actorRole', 'action', 'targetType', 'targetTitle', 'createdAt'])
+        && isValidId(data.actorId)
+        && isValidStr(data.actorName, 1, 120)
+        && isValidStr(data.actorRole, 1, 40)
+        && isValidStr(data.action, 1, 160)
+        && isValidStr(data.targetType, 1, 80)
+        && isValidStr(data.targetTitle, 1, 200)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSystemMeta(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'updatedAt'])
+        && data.keys().hasOnly(['seeded', 'seededBy', 'updatedAt'])
+        && data.seeded is bool
+        && isValidId(data.seededBy)
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- 1. Users (PII isolated to owner or approvers/admins) ----------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isApprover());
+      allow list: if isApprover();
+      allow create: if isVerified() && isValidId(userId) && isValidUser(incoming(), userId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedAdmin() && incoming().role == 'super_admin' && incoming().department == 'all')
+          || (!isBootstrappedAdmin() && incoming().role == 'member' && incoming().active == true)
+        );
+      allow update: if isValidUser(incoming(), userId) && isVerified() && isValidId(userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'department', 'title', 'active', 'updatedAt']))
+          || (isOwner(userId) && incoming().role == existing().role && incoming().department == existing().department && incoming().active == existing().active
+              && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'title', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // ---------- 2. Departments (Public readable, editable by admin/professor) ----------
+    match /departments/{deptId} {
+      allow get: if isValidId(deptId);
+      allow list: if resource.data.domain in ['professional', 'academic', 'careers'];
+      allow create: if isVerified() && isValidId(deptId) && isValidDepartment(incoming(), deptId)
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidDepartment(incoming(), deptId) && isVerified() && isValidId(deptId)
+        && isApprover()
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subtitle', 'leadName', 'leadRole', 'supervisorName', 'deliverablesSummary', 'updatedAt', 'updatedBy']);
+      allow delete: if false;
+    }
+
+    // ---------- 3. Portal Knowledge Items ----------
+    match /portalItems/{itemId} {
+      allow get: if isValidId(itemId) && (existing().status == 'approved' || isOwner(existing().ownerId) || isApprover());
+      allow list: if resource.data.status == 'approved' || (isSignedIn() && (resource.data.ownerId == request.auth.uid || isApprover()));
+      allow create: if isVerified() && isValidId(itemId) && isValidPortalItem(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isApprover() || incoming().status in ['draft', 'pending_review']);
+      allow update: if isValidPortalItem(incoming()) && isVerified() && isValidId(itemId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isApprover() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'body', 'references', 'status', 'reviewNote', 'reviewedBy', 'updatedAt']))
+          || (isOwner(existing().ownerId) && incoming().status in ['draft', 'pending_review']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'body', 'references', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(itemId) && (isAdmin() || (isOwner(existing().ownerId) && existing().status == 'draft'));
+    }
+
+    // ---------- 4. Template Submissions (10 Templates + Human Review) ----------
+    match /templateSubmissions/{subId} {
+      allow get: if isValidId(subId) && (isOwner(existing().ownerId) || isApprover());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isApprover());
+      allow create: if isVerified() && isValidId(subId) && isValidTemplateSubmission(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status in ['draft', 'pending_review'];
+      allow update: if isValidTemplateSubmission(incoming()) && isVerified() && isValidId(subId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isApprover() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'reviewedBy', 'finalContent', 'updatedAt']))
+          || (isOwner(existing().ownerId) && existing().status != 'approved' && incoming().status in ['draft', 'pending_review']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['campaignName', 'inputsSummary', 'aiDraft', 'finalContent', 'aiGenerated', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(subId) && (isAdmin() || (isOwner(existing().ownerId) && existing().status != 'approved'));
+    }
+
+    // ---------- 5. Operational Workspace Collections ----------
+    match /pressReleases/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.workspaceId == 'bousla-main';
+      allow create: if isVerified() && isValidId(docId) && isValidPressRelease(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isApprover() || incoming().status in ['draft', 'pending_review']);
+      allow update: if isValidPressRelease(incoming()) && isVerified() && isValidId(docId)
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isApprover() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'sector', 'content', 'spokesperson', 'status', 'reachCount', 'openRate', 'reviewNote', 'mediaUrl', 'mediaType', 'mediaCaption', 'updatedAt']))
+          || (isOwner(existing().ownerId) && incoming().status in ['draft', 'pending_review']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'sector', 'content', 'spokesperson', 'status', 'aiGenerated', 'mediaUrl', 'mediaType', 'mediaCaption', 'updatedAt']))
+        );
+      allow delete: if isValidId(docId) && (isAdmin() || (isOwner(existing().ownerId) && existing().status == 'draft'));
+    }
+
+    match /socialPosts/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.workspaceId == 'bousla-main';
+      allow create: if isVerified() && isValidId(docId) && isValidSocialPost(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidSocialPost(incoming()) && isVerified() && isValidId(docId)
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isApprover() || isOwner(existing().ownerId))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['platform', 'content', 'scheduledDate', 'campaign', 'status', 'engagements', 'mediaUrl', 'mediaType', 'mediaCaption', 'updatedAt']);
+      allow delete: if isValidId(docId) && (isApprover() || isOwner(existing().ownerId));
+    }
+
+    match /radarMentions/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.workspaceId == 'bousla-main';
+      allow create: if isVerified() && isValidId(docId) && isValidRadarMention(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidRadarMention(incoming()) && isVerified() && isValidId(docId)
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isApprover() || isOwner(existing().ownerId))
+        && incoming().diff(existing()).affectedKeys().hasOnly(['sentiment', 'riskLevel', 'dialectNote', 'aiSummary', 'recommendedAction', 'reach', 'updatedAt']);
+      allow delete: if isValidId(docId) && (isApprover() || isOwner(existing().ownerId));
+    }
+
+    match /journalists/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.workspaceId == 'bousla-main';
+      allow create: if isVerified() && isValidId(docId) && isValidJournalist(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidJournalist(incoming()) && isVerified() && isValidId(docId)
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isApprover() || isOwner(existing().ownerId) || isTeamMember())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'outlet', 'beat', 'tier', 'contactChannel', 'relationshipScore', 'notes', 'updatedAt']);
+      allow delete: if isValidId(docId) && (isApprover() || isOwner(existing().ownerId));
+    }
+
+    match /crises/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.workspaceId == 'bousla-main';
+      allow create: if isVerified() && isValidId(docId) && isValidCrisis(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidCrisis(incoming()) && isVerified() && isValidId(docId)
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isApprover() || isOwner(existing().ownerId) || isTeamMember())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'severity', 'status', 'spokesperson', 'situationSummary', 'aiAdvisory', 'decisionsLog', 'updatedAt']);
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /events/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.workspaceId == 'bousla-main';
+      allow create: if isVerified() && isValidId(docId) && isValidEvent(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidEvent(incoming()) && isVerified() && isValidId(docId)
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isApprover() || isOwner(existing().ownerId) || isTeamMember())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'eventType', 'date', 'location', 'phase', 'expectedAttendees', 'actualAttendees', 'notes', 'updatedAt']);
+      allow delete: if isValidId(docId) && (isApprover() || isOwner(existing().ownerId));
+    }
+
+    match /tickets/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isApprover() || isTeamMember());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isApprover() || isTeamMember());
+      allow create: if isVerified() && isValidId(docId) && isValidTicket(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidTicket(incoming()) && isVerified() && isValidId(docId)
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isApprover() || isOwner(existing().ownerId) || isTeamMember())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['priority', 'status', 'aiSuggestedReply', 'finalReply', 'updatedAt']);
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // ---------- 6. Private User Data (Resumes & Quiz Attempts) ----------
+    match /resumes/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(docId) && isValidResume(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidResume(incoming()) && isVerified() && isValidId(docId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isOwner(existing().ownerId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'headline', 'location', 'phone', 'education', 'experience', 'skills', 'courses', 'languages', 'aiFeedback', 'updatedAt']);
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /quizAttempts/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isApprover());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isApprover());
+      allow create: if isVerified() && isValidId(docId) && isValidQuizAttempt(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------- 7. Audit Logs (Append-only) ----------
+    match /auditLogs/{docId} {
+      allow get: if isValidId(docId) && isApprover();
+      allow list: if isApprover();
+      allow create: if isVerified() && isValidId(docId) && isValidAuditLog(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------- 8. System Metadata ----------
+    match /systemMeta/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if resource.data.seeded is bool;
+      allow create, update: if isValidId(docId) && isAdmin() && isValidSystemMeta(incoming())
+        && incoming().seededBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

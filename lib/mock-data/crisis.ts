@@ -1,0 +1,217 @@
+import { CrisisIncident, CrisisDrill, WarRoomTeamMember, WarRoomTask, AIMessageDraft, CrisisTimelineEvent, WarRoomSummary } from '@/types/crisis';
+
+export const mockTimelineEvents: CrisisTimelineEvent[] = [
+  {
+    id: 'tl-1',
+    time: '03:00 فجراً',
+    title: 'اكتشاف رصد التسريب',
+    description: 'رصد ارتفاع مفاجئ في تداول وسم تسريب بيانات مستخدمين وتحديد المنصات الأكثر نشاطاً.',
+    color: 'bg-rose-500',
+  },
+  {
+    id: 'tl-2',
+    time: '03:02 فجراً',
+    title: 'فتح غرفة الحرب (War Room)',
+    description: 'تفعيل بروتوكول الاستجابة السريعة وتوجيه الإشعارات لكافة أعضاء فريق الأزمات.',
+    color: 'bg-amber-500',
+  },
+  {
+    id: 'tl-3',
+    time: '03:10 فجراً',
+    title: 'صياغة المسودة الأولية للبيان',
+    description: 'توليد المقترحات الموحدة عبر AI ومراجعتها أولياً مع المستشار القانوني.',
+    color: 'bg-blue-500',
+  },
+  {
+    id: 'tl-4',
+    time: '03:30 فجراً',
+    title: 'موافقة المدير واعتماد البيان',
+    description: 'اعتماد البيان الصحفي النهائي وجدولته للنشر على المنصات الرسمية والتواصل مع وسائل الإعلام.',
+    color: 'bg-emerald-500',
+  },
+];
+
+export const mockWarRoomTeam: WarRoomTeamMember[] = [
+  { id: 'tm-1', name: 'د. سارة العتيبي', role: 'قائد الأزمة', isOnline: true },
+  { id: 'tm-2', name: 'أ. خالد الدوسري', role: 'متحدث رسمي', isOnline: true },
+  { id: 'tm-3', name: 'المحامي فهد القحطاني', role: 'مستشار قانوني', isOnline: true },
+  { id: 'tm-4', name: 'نورة السبيعي', role: 'مدير إعلام اجتماعي', isOnline: true },
+  { id: 'tm-5', name: 'م. طارق الزهراني', role: 'محلل بيانات', isOnline: true },
+  { id: 'tm-6', name: 'ريم الشمري', role: 'علاقات عامة', isOnline: true },
+  { id: 'tm-7', name: 'فيصل الغامدي', role: 'مدير النشر', isOnline: false },
+  { id: 'tm-8', name: 'منيرة الشهري', role: 'مسؤول التنسيق', isOnline: false },
+];
+
+export const mockWarRoomTasks: WarRoomTask[] = [
+  { id: 'tk-1', text: 'صياغة البيان التوضيحي الموحد باللغتين العربية والإنجليزية', assignee: 'سارة العتيبي', status: 'تم' },
+  { id: 'tk-2', text: 'مراجعة البنود القانونية للبيان الصحفي قبل النشر', assignee: 'فهد القحطاني', status: 'تم' },
+  { id: 'tk-3', text: 'التواصل المباشر مع 5 صحفيين مؤشرين لتصحيح المفاهيم الخاطئة', assignee: 'ريم الشمري', status: 'تم' },
+  { id: 'tk-4', text: 'نشر البيان المعتمد عبر حساب منصة X وتثبيت التوضيح', assignee: 'نورة السبيعي', status: 'قيد التنفيذ' },
+  { id: 'tk-5', text: 'إعداد تقرير فني شامل لمجلس الإدارة حول تقييم حجم الأزمة', assignee: 'طارق الزهراني', status: 'قيد التنفيذ' },
+];
+
+export const mockAIMessages: AIMessageDraft[] = [
+  {
+    id: 'msg-1',
+    type: 'بيان رسمي',
+    text: 'توضح المنظومة بشأن ما تم تداوله عبر بعض المنصات الرقمية حول تسريب بيانات المستخدمين؛ بأن كافة بيانات العملاء وأمن الأنظمة يقعان على رأس أولوياتنا، ونؤكد أن البنية التحتية مشفرة بالكامل ولم تسجل أي اختراقات. ونهيب بالجميع استقاء الأخبار من قنواتنا الرسمية.',
+    status: 'مسودة',
+  },
+  {
+    id: 'msg-2',
+    type: 'رد منصة',
+    text: 'أهلاً بكم، نحيطكم علماً بأن جميع الخدمات وقواعد البيانات تعمل بكفاءة استيعابية 100% وأمان تام. ما يتم تداوله هو شائعات عارية عن الصحة وتم اتخاذ الإجراءات النظامية لحماية حقوق المستخدمين.',
+    status: 'مسودة',
+  },
+  {
+    id: 'msg-3',
+    type: 'أسئلة الإعلام (Q&A)',
+    text: 'س: هل تعرضت قواعد بيانات العملاء لأي اختراق أو تسريب خطير؟\nج: إطلاقاً، تُظهر التحليلات الأمنية المتقدمة سلامة كافة الخوادم والبيانات وتشفيرها التام، ولا وجود لأي نفاذ غير مصرح به.',
+    status: 'مسودة',
+  },
+];
+
+export const mockSummary: WarRoomSummary = {
+  waveMentions: '12,400 ذكر',
+  affectedPlatforms: 3,
+  sentimentChange: '-46%',
+};
+
+export const mockCrisisIncidents: CrisisIncident[] = [
+  {
+    id: 'crs-901',
+    title: 'مزاعم تسريب بيانات مستخدمين وتداول مقاطع مسربة',
+    type: 'تسريب بيانات',
+    severity: 'عالية',
+    status: 'نشطة',
+    duration: 'منذ 4 ساعات',
+    description: 'انتشر مقطع مصور عبر منصة X يزعم وجود ثغرة أمنية وتسريب لقواعد بيانات المشتركين، مما أحدث موجة تفاعل سلبية وشكوكاً لدى العملاء.',
+    triggerSource: 'وسائل التواصل الاجتماعي (منصة X)',
+    detectedAt: '2026-08-01 03:00 فجراً',
+    assignedTeam: 'فريق الاستجابة السريعة (غرفة الحرب)',
+    riskScore: 88,
+    holdingStatement: 'تؤكد شركة تقنية الرؤية سلامة كافة بيانات العملاء وأن المنظومة تعمل بكفاءة عالية، وما جرى تداوله هو ادعاءات غير صحيحة جاري التعامل معها قانونياً.',
+    affectedChannels: ['منصة X', 'صحيفة الاقتصادية', 'الواتساب المؤسسي'],
+    actionSteps: [
+      { id: 'st-1', task: 'صياغة ونشر بيان التوضيح الرسمي المعزز بالأرقام', assignee: 'سارة العتيبي', isCompleted: true, deadline: '09:30 AM' },
+      { id: 'st-2', task: 'التواصل المباشر مع 5 صحفيين مؤشرين لتصحيح المفاهيم', assignee: 'ريم الشمري', isCompleted: true, deadline: '10:00 AM' },
+      { id: 'st-3', task: 'مراقبة وتحليل منحنى المشاعر على مدار 12 ساعة', assignee: 'فريق الرادار الذكي', isCompleted: false, deadline: '08:00 PM' },
+    ],
+    timeline: mockTimelineEvents,
+    team: mockWarRoomTeam,
+    tasks: mockWarRoomTasks,
+    aiMessages: mockAIMessages,
+    summary: mockSummary,
+  },
+  {
+    id: 'crs-902',
+    title: 'تداول شائعة انقطاع الخدمة السحابية وتلف بيانات المشتركين',
+    type: 'انقطاع خدمة',
+    severity: 'متوسطة',
+    status: 'مكتشفة',
+    duration: 'منذ 2 ساعة',
+    description: 'تداول رسائل على الواتساب تشير إلى توقف المنظومة السحابية وتضرر حسابات المشتركين، بينما الواقع صيانة مجدولة.',
+    triggerSource: 'رصد الرادار الذكي',
+    detectedAt: '2026-08-01 08:30 صباحاً',
+    assignedTeam: 'فريق الاتصال الفني',
+    riskScore: 55,
+    holdingStatement: 'الخوادم تعمل بنسبة 100% والصيانة الدورية تمت مسبقاً دون أي تأثير على بيانات العملاء.',
+    affectedChannels: ['الواتساب المؤسسي', 'البريد الإلكتروني'],
+    actionSteps: [
+      { id: 'st-20', task: 'إرسال تنبيه توضيحي لكافة المشتركين عبر البريد', assignee: 'خالد الدوسري', isCompleted: false, deadline: '11:00 AM' },
+    ],
+    timeline: mockTimelineEvents,
+    team: mockWarRoomTeam,
+    tasks: mockWarRoomTasks,
+    aiMessages: mockAIMessages,
+    summary: mockSummary,
+  },
+  {
+    id: 'crs-903',
+    title: 'تغريدة خاطئة صادرة عن الحساب المؤسسي الرسمي',
+    type: 'تغريدة خاطئة',
+    severity: 'عالية',
+    status: 'نشطة',
+    duration: 'منذ 6 ساعات',
+    description: 'نشر منشور يتضمن أرقاماً غير دقيقة حول أرباح الربع الثاني مما أثار تساؤلات المحللين الماليين.',
+    triggerSource: 'منصة X الرسمية',
+    detectedAt: '2026-08-01 02:15 فجراً',
+    assignedTeam: 'فريق النشر الرقمي',
+    riskScore: 78,
+    holdingStatement: 'نحيطكم علماً بحذف المن منشور السابق وتأكيد الأرقام الرسمية الصادرة في القوائم المالية المعتمدة.',
+    affectedChannels: ['منصة X', 'موقع أرقام المالية'],
+    actionSteps: [
+      { id: 'st-30', task: 'حذف التغريدة وإصدار بيان تعديل مالي رسمي', assignee: 'فيصل الغامدي', isCompleted: true, deadline: '03:00 AM' },
+    ],
+    timeline: mockTimelineEvents,
+    team: mockWarRoomTeam,
+    tasks: mockWarRoomTasks,
+    aiMessages: mockAIMessages,
+    summary: mockSummary,
+  },
+  {
+    id: 'crs-904',
+    title: 'خلل تقني مؤقت في بوابة الدفع الإلكتروني',
+    type: 'خلل تقني',
+    severity: 'منخفضة',
+    status: 'محلولة',
+    duration: 'منذ 18 ساعة',
+    description: 'توقف مؤقت في معالجة عمليات الفيزا تم معالجته بالكامل خلال 15 دقيقة بنجاح.',
+    triggerSource: 'الدعم الفني',
+    detectedAt: '2026-07-31 04:00 مساءً',
+    assignedTeam: 'فريق التقنية والعمليات',
+    riskScore: 25,
+    holdingStatement: 'تم حل الخلل التقني بالكامل وتعمل بوابة الدفع بأعلى كفاءة حالياً.',
+    affectedChannels: ['بوابة الدفع'],
+    actionSteps: [
+      { id: 'st-40', task: 'معالجة بطاقات الدفع المتأخرة وتأكيد العمليات', assignee: 'فريق التقنية', isCompleted: true, deadline: '04:30 PM' },
+    ],
+    timeline: mockTimelineEvents,
+    team: mockWarRoomTeam,
+    tasks: mockWarRoomTasks,
+    aiMessages: mockAIMessages,
+    summary: mockSummary,
+  },
+];
+
+export const mockDrills: CrisisDrill[] = [
+  {
+    id: 'drl-1',
+    title: 'محاكاة عيب تصنيعي خطير في منتج الشركة الرئيسي',
+    scenario: 'تلقي إشعارات متزامنة عن عيب تصنيعي يؤدي إلى توقف المنتج بشكل مفاجئ مع انتشاره في منصات التواصل.',
+    type: 'عيب منتج',
+    status: 'مكتمل',
+    score: 82,
+    surpriseInject: '🚨 حدث مفاجئ طارئ: انتشار مقطع فيديو مؤكد من مؤلف تقني عالمي يحذر من التعامل مع المنتج وتصاعد التفاعل بـ +300%!',
+    feedback: [
+      'سرعة الاستجابة الأولى كانت ممتازة وتم إعداد البيان خلال 12 دقيقة.',
+      'يُنصح بتقليص دورة مراجعة الصياغة القانونية في الأزمات العاجلة.',
+      'التنسيق الفوري بين فريق العلاقات العامة ومسؤول النشر أظهر تناغماً عالياً.',
+    ],
+    resultReport: 'تقرير المحاكاة: تم احتواء سيناريو عيب المنتج بنجاح بنسبة 82%. أظهر الفريق قدرة عالية على التواصل الموحد وتقليل تداعيات الانطباع السلبي.',
+  },
+  {
+    id: 'drl-2',
+    title: 'محاكاة نشر تغريدة خاطئة تحتوي على أرقام غير دقيقة',
+    scenario: 'صدور تغريدة رسمية من الحساب المؤسسي تتضمن بيانات مالية خاطئة قبل الإفصاح الرسمي.',
+    type: 'تغريدة خاطئة',
+    status: 'مكتمل',
+    score: 91,
+    surpriseInject: '🚨 حدث مفاجئ طارئ: نقل صحيفة محلية كبرى لنص التغريدة وتثبيتها كخبر عاجل!',
+    feedback: [
+      'حذف التغريدة وإصدار بيان التعديل تم بسرعة قياسية خلال 7 دقائق.',
+      'التفاعل مع الاستفسارات الإعلامية كان واضحاً ومباشراً.',
+    ],
+    resultReport: 'تقرير المحاكاة: نجاح ممتاز بنسبة 91% في إدارة خطأ النشر الرقمي والحد من تداوله الإعلامي.',
+  },
+  {
+    id: 'drl-3',
+    title: 'محاكاة انقطاع مفاجئ للخدمات الإلكترونية أثناء المؤتمر الصحفي السنوي',
+    scenario: 'توقف خدمات البوابة الرقمية بالتزامن مع البث المباشر لإطلاق المبادرة الجديدة أمام 50 صحفياً.',
+    type: 'كارثة',
+    status: 'مجدول',
+    surpriseInject: '🚨 حدث مفاجئ طارئ: توجيه أسئلة محرجة ومباشرة من مراسلي القنوات التلفزيونية أثناء البث!',
+    feedback: [],
+    resultReport: '',
+  },
+];
